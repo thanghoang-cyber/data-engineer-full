@@ -1,0 +1,41 @@
+# Metadaten zum Katalog selbst (optional)
+# Beschreibt das Format der data_products/*.yaml Dateien.
+
+catalog_version: "1.0"
+description: "Datenkatalog für Data Engineering Full Project – ein YAML pro Datenprodukt."
+
+data_product_fields:
+  required:
+    - id
+    - name
+    - source
+    - target
+    - lineage
+  optional:
+    - description
+    - owner
+    - version
+    - created
+    - updated
+    - quality
+
+source_fields:
+  - system
+  - schema
+  - table
+  - connection
+  - columns
+
+target_fields:
+  - system
+  - format
+  - path_suffix_template
+  - partition_by_date
+
+lineage_fields:
+  - dag_id
+  - task_id
+  - schedule
+  - extract
+  - transform
+  - load

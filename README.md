@@ -52,6 +52,11 @@ Data-Engineering-Projekt: **Daten von A (PostgreSQL) nach B (ADLS Gen2)** mit Tr
 ├── .env.example              # Beispiel-Umgebungsvariablen
 ├── docker-compose.yml       # Lokale Services: Postgres, Airflow
 ├── requirements.txt         # Python-Abhängigkeiten (Pipelines + Airflow)
+├── catalog/                 # Datenkatalog (YAML-Datenprodukte)
+│   ├── README.md
+│   ├── _schema.yaml
+│   └── data_products/
+│       └── sales.yaml       # Beschreibung Sales inkl. Quelle, Ziel, Lineage
 ├── dags/                    # Airflow DAGs
 │   └── etl_source_to_adls.py
 ├── pipelines/               # Gemeinsame ETL-Logik (Polars, ADLS)
@@ -76,6 +81,28 @@ Data-Engineering-Projekt: **Daten von A (PostgreSQL) nach B (ADLS Gen2)** mit Tr
 | `AIRFLOW_UID`, `AIRFLOW_USER`, `AIRFLOW_PASSWORD` | Airflow-Admin |
 | `AZURE_STORAGE_ACCOUNT_NAME`, `AZURE_STORAGE_ACCOUNT_KEY` oder `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | Zugriff auf ADLS Gen2 (B) |
 | `ADLS_CONTAINER`, `ADLS_PATH_PREFIX` | Container und Pfad im Data Lake |
+
+## Datenkatalog
+
+Unter **`catalog/`** liegt ein YAML-basierter Datenkatalog. Jedes Datenprodukt hat eine Datei unter `catalog/data_products/<id>.yaml` mit Quelle (Schema, Tabelle, Spalten), Ziel (ADLS-Pfad, Format) und Lineage (DAG, Schedule). Die Pipeline kann den Katalog nutzen (`pipelines.catalog.get_data_product("sales")`). Details: siehe **`catalog/README.md`**.
+
+## Mit GitHub verbinden
+
+1. **Neues Repository auf GitHub anlegen**  
+   Auf [github.com](https://github.com) → **New repository**, Name z. B. `data-engineer-full`. **Ohne** README/.gitignore initialisieren.
+
+2. **Remote hinzufügen und pushen**
+   ```bash
+   cd /Users/thang/data_engineer_full
+   git remote add origin https://github.com/thanghoang-cyber/data-engineer-full.git
+   git branch -M main
+   git push -u origin main
+   ```
+   Ersetze `DEIN_USERNAME` durch deinen GitHub-Benutzernamen.
+
+3. **Mit SSH:**  
+   `git remote add origin git@github.com:DEIN_USERNAME/data-engineer-full.git`  
+   Dann `git push -u origin main`.
 
 ## Nächste Schritte
 

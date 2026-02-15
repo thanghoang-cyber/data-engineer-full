@@ -32,10 +32,11 @@ services:
       AIRFLOW__CORE__FERNET_KEY: ''
       AIRFLOW_UID: ${AIRFLOW_UID:-50000}
       PYTHONPATH: /opt/airflow
-      _PIP_ADDITIONAL_REQUIREMENTS: "polars psycopg2-binary adlfs azure-identity azure-storage-file-datalake pyarrow"
+      _PIP_ADDITIONAL_REQUIREMENTS: "polars psycopg2-binary adlfs azure-identity azure-storage-file-datalake pyarrow pyyaml"
     volumes:
       - ./dags:/opt/airflow/dags:ro
       - ./pipelines:/opt/airflow/pipelines:ro
+      - ./catalog:/opt/airflow/catalog:ro
     ports:
       - "8080:8080"
     depends_on:
@@ -68,6 +69,7 @@ services:
     volumes:
       - ./dags:/opt/airflow/dags:ro
       - ./pipelines:/opt/airflow/pipelines:ro
+      - ./catalog:/opt/airflow/catalog:ro
     depends_on:
       airflow-db:
         condition: service_healthy
@@ -94,7 +96,7 @@ services:
     container_name: de-airflow-init
     command: >
       bash -c "
-        pip install --no-cache-dir polars psycopg2-binary adlfs azure-identity azure-storage-file-datalake pyarrow &&
+        pip install --no-cache-dir polars psycopg2-binary adlfs azure-identity azure-storage-file-datalake pyarrow pyyaml &&
         airflow db init &&
         airflow users create --username ${AIRFLOW_USER:-airflow} --password ${AIRFLOW_PASSWORD:-airflow} --firstname Admin --lastname User --role Admin --email admin@example.org || true
       "

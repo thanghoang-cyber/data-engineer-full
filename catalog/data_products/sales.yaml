@@ -1,0 +1,65 @@
+# Datenprodukt: Sales
+# Beschreibt Quelle, Schema, Ziel und Lineage – verbunden mit sql/01_schema.sql
+# und DAG etl_source_to_adls.
+
+id: sales
+name: Sales (Stückverkäufe)
+description: |
+  Tägliche Stückverkäufe pro Produkt, Region und Zeit.
+  Quelle: PostgreSQL public.sales (Source A).
+  Ziel: ADLS Gen2 als Parquet (Target B).
+  Transformation: pipelines.transform.transform_sales
+
+owner: data-engineering
+version: "1.0"
+created: "2025-01-01"
+updated: "2025-02-15"
+
+# Quelle (A) – abgestimmt mit sql/01_schema.sql
+source:
+  system: postgres
+  schema: public
+  table: sales
+  connection: env   # POSTGRES_HOST, POSTGRES_DB, etc.
+
+  columns:
+    - name: id
+      type: integer
+      description: Surrogate Key (Serial)
+    - name: product_id
+      type: integer
+      description: Referenz auf Produkt
+    - name: amount
+      type: numeric(12,2)
+      description: Verkaufsbetrag
+    - name: sold_at
+      type: timestamptz
+      description: Verkaufszeitpunkt
+    - name: region
+      type: varchar(50)
+      description: Vertriebsregion (z. B. EU, US, APAC)
+    - name: created_at
+      type: timestamptz
+      description: Erstellungszeitpunkt im Quellsystem
+
+# Ziel (B) – abgestimmt mit pipelines/load.py
+target:
+  system: adls_gen2
+  format: parquet
+  # Basis: ADLS_CONTAINER + ADLS_PATH_PREFIX aus Umgebung
+  path_suffix_template: "sales/year={year}/month={month}/day={day}"
+  partition_by_date: true
+
+# Lineage: Welche Pipeline erzeugt dieses Datenprodukt?
+lineage:
+  dag_id: etl_source_to_adls
+  task_id: extract_transform_load_sales
+  schedule: "@daily"
+  extract: pipelines.extract.extract_sales
+  transform: pipelines.transform.transform_sales
+  load: pipelines.load.load_sales_to_adls
+
+# Optionale Qualitäts-/Governance-Merkmale
+quality:
+  freshness: P1D   # erwartete Aktualität: 1 Tag
+  criticality: high

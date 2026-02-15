@@ -9,11 +9,12 @@ __pycache__/
 dist/
 build/
 
-# IDE
+# IDE / Notizen
 .idea/
 .vscode/
 *.swp
 *.swo
+chat.txt
 
 # Airflow
 airflow.db
