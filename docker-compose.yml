@@ -1,0 +1,113 @@
+# Data Engineering Full Project – Lokale Entwicklung
+# Services: PostgreSQL (Source A), Apache Airflow (Orchestrierung)
+# OpenShift: Einzelne Services können als Container deployt werden.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: de-source-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-source_db}
+      POSTGRES_USER: ${POSTGRES_USER:-source_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_source_secret}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-source_user} -d ${POSTGRES_DB:-source_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  airflow-webserver:
+    image: apache/airflow:2.8.3-python3.11
+    container_name: de-airflow-webserver
+    command: webserver
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-db:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__FERNET_KEY: ''
+      AIRFLOW_UID: ${AIRFLOW_UID:-50000}
+      PYTHONPATH: /opt/airflow
+      _PIP_ADDITIONAL_REQUIREMENTS: "polars psycopg2-binary adlfs azure-identity azure-storage-file-datalake pyarrow"
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./pipelines:/opt/airflow/pipelines:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    image: apache/airflow:2.8.3-python3.11
+    container_name: de-airflow-scheduler
+    command: scheduler
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-db:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__FERNET_KEY: ''
+      AIRFLOW_UID: ${AIRFLOW_UID:-50000}
+      PYTHONPATH: /opt/airflow
+      # Source DB (A) und ADLS (B) – aus .env
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-source_db}
+      POSTGRES_USER: ${POSTGRES_USER:-source_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_source_secret}
+      AZURE_STORAGE_ACCOUNT_NAME: ${AZURE_STORAGE_ACCOUNT_NAME:-}
+      AZURE_STORAGE_ACCOUNT_KEY: ${AZURE_STORAGE_ACCOUNT_KEY:-}
+      ADLS_CONTAINER: ${ADLS_CONTAINER:-raw}
+      ADLS_PATH_PREFIX: ${ADLS_PATH_PREFIX:-ingestion/postgres}
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./pipelines:/opt/airflow/pipelines:ro
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-db:
+    image: postgres:16-alpine
+    container_name: de-airflow-db
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  airflow-init:
+    image: apache/airflow:2.8.3-python3.11
+    container_name: de-airflow-init
+    command: >
+      bash -c "
+        pip install --no-cache-dir polars psycopg2-binary adlfs azure-identity azure-storage-file-datalake pyarrow &&
+        airflow db init &&
+        airflow users create --username ${AIRFLOW_USER:-airflow} --password ${AIRFLOW_PASSWORD:-airflow} --firstname Admin --lastname User --role Admin --email admin@example.org || true
+      "
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-db:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__FERNET_KEY: ''
+      AIRFLOW_UID: ${AIRFLOW_UID:-50000}
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  airflow_db_data:

@@ -1,0 +1,25 @@
+# Umgebung
+.env
+.venv
+venv
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Airflow
+airflow.db
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
