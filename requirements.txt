@@ -1,11 +1,9 @@
 # Data Engineering Full Project – Python Dependencies
 # Für Pipelines (Polars, DB, ADLS) und Airflow-Integration
 
-# DB & ETL
+# ETL (Source = In-Memory, keine DB)
 polars>=0.20.0
 pyyaml>=6.0.0
-psycopg2-binary>=2.9.9
-sqlalchemy>=2.0.0
 pyarrow>=14.0.0
 
 # Azure Data Lake Storage Gen2

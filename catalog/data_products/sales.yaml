@@ -1,12 +1,12 @@
 # Datenprodukt: Sales
-# Beschreibt Quelle, Schema, Ziel und Lineage – verbunden mit sql/01_schema.sql
-# und DAG etl_source_to_adls.
+# Quelle (A): In-Memory – Python-Variable in pipelines/source_data.py (keine Datenbank)
+# Ziel (B): ADLS Gen2. DAG: etl_source_to_adls
 
 id: sales
 name: Sales (Stückverkäufe)
 description: |
-  Tägliche Stückverkäufe pro Produkt, Region und Zeit.
-  Quelle: PostgreSQL public.sales (Source A).
+  Stückverkäufe pro Produkt, Region und Zeit.
+  Quelle: In-Memory (pipelines.source_data.SALES_DATA), Zugriff per Python/Polars.
   Ziel: ADLS Gen2 als Parquet (Target B).
   Transformation: pipelines.transform.transform_sales
 
@@ -15,42 +15,38 @@ version: "1.0"
 created: "2025-01-01"
 updated: "2025-02-15"
 
-# Quelle (A) – abgestimmt mit sql/01_schema.sql
+# Quelle (A) – Python-Variable, kein Datenbanksystem
 source:
-  system: postgres
-  schema: public
-  table: sales
-  connection: env   # POSTGRES_HOST, POSTGRES_DB, etc.
+  system: in_memory
+  module: pipelines.source_data
+  variable: SALES_DATA
+  access: get_sales_df()   # liefert Polars DataFrame
 
   columns:
     - name: id
       type: integer
-      description: Surrogate Key (Serial)
+      description: Eindeutige Zeilen-ID
     - name: product_id
       type: integer
       description: Referenz auf Produkt
     - name: amount
-      type: numeric(12,2)
+      type: float
       description: Verkaufsbetrag
     - name: sold_at
-      type: timestamptz
-      description: Verkaufszeitpunkt
+      type: datetime
+      description: Verkaufszeitpunkt (UTC)
     - name: region
-      type: varchar(50)
+      type: string
       description: Vertriebsregion (z. B. EU, US, APAC)
-    - name: created_at
-      type: timestamptz
-      description: Erstellungszeitpunkt im Quellsystem
 
 # Ziel (B) – abgestimmt mit pipelines/load.py
 target:
   system: adls_gen2
   format: parquet
-  # Basis: ADLS_CONTAINER + ADLS_PATH_PREFIX aus Umgebung
   path_suffix_template: "sales/year={year}/month={month}/day={day}"
   partition_by_date: true
 
-# Lineage: Welche Pipeline erzeugt dieses Datenprodukt?
+# Lineage
 lineage:
   dag_id: etl_source_to_adls
   task_id: extract_transform_load_sales
@@ -59,7 +55,6 @@ lineage:
   transform: pipelines.transform.transform_sales
   load: pipelines.load.load_sales_to_adls
 
-# Optionale Qualitäts-/Governance-Merkmale
 quality:
-  freshness: P1D   # erwartete Aktualität: 1 Tag
+  freshness: P1D
   criticality: high

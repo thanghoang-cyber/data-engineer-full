@@ -1,5 +1,5 @@
 """
-ETL-DAG: Source (PostgreSQL) → Transform (Polars) → Target (ADLS Gen2).
+ETL-DAG: Source (In-Memory, Python-Variable) → Transform (Polars) → Target (ADLS Gen2).
 Aktivierbar im Airflow UI; führt täglich (oder manuell) die Pipeline aus.
 """
 
@@ -10,7 +10,7 @@ from airflow.operators.python import PythonOperator
 
 
 def run_etl_sales():
-    """Extrahiert Sales aus Postgres, transformiert mit Polars, lädt nach ADLS Gen2."""
+    """Extrahiert Sales aus In-Memory (source_data), transformiert mit Polars, lädt nach ADLS Gen2."""
     import sys
     import os
     # Damit Airflow die Pipelines findet (falls nicht über Image-PYTHONPATH)
@@ -34,11 +34,11 @@ with DAG(
         "retries": 1,
         "retry_delay": __import__("datetime").timedelta(minutes=2),
     },
-    description="ETL: PostgreSQL (A) → Polars → ADLS Gen2 (B)",
+    description="ETL: In-Memory (A) → Polars → ADLS Gen2 (B)",
     schedule_interval="@daily",
     start_date=datetime(2025, 1, 1),
     catchup=False,
-    tags=["etl", "postgres", "adls", "polars"],
+    tags=["etl", "in_memory", "adls", "polars"],
 ) as dag:
     task_etl = PythonOperator(
         task_id="extract_transform_load_sales",

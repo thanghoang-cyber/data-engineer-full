@@ -14,7 +14,7 @@ def get_adls_config() -> dict:
         "account_name": os.environ.get("AZURE_STORAGE_ACCOUNT_NAME", ""),
         "account_key": os.environ.get("AZURE_STORAGE_ACCOUNT_KEY"),
         "container": os.environ.get("ADLS_CONTAINER", "raw"),
-        "path_prefix": os.environ.get("ADLS_PATH_PREFIX", "ingestion/postgres"),
+        "path_prefix": os.environ.get("ADLS_PATH_PREFIX", "ingestion"),
     }
 
 
